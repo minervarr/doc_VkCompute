@@ -1,0 +1,172 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{CLAUDE.md}\label{claudemd}
+
+\begin{quote}
+SPLIT LAYOUT (2026-12-25, pilot). vk\_compute is now three sibling repositories, none inside another:
+\texttt{src\_VkCompute} (engine only: CMake, cmake modules, headers, sources, shaders, LICENSE),
+\texttt{test\_VkCompute} (tests, examples, tools, benchmarks, top-level CMakeLists that builds and registers all tests),
+\texttt{doc\_VkCompute} (this one: .tex docs, manual, Lean proofs, baselines, this CLAUDE.md).
+Build and test: \texttt{cd\ ../test\_VkCompute\ \&\&\ cmake\ -\/-preset\ linux-debug\ \&\&\ ninja\ -C\ build/linux\_debug\ check}.
+The paths below that say \texttt{docs/}, \texttt{tests/}, \texttt{tools/}, \texttt{examples/} are the OLD single-repo paths: \texttt{docs/*} is
+now the root of this repo (\texttt{manual/}, \texttt{baseline/}, \texttt{0N\_*.tex}), \texttt{proofs/} is here, \texttt{tests/\ tools/\ examples/} are in
+test\_VkCompute, \texttt{src/\ include/\ shaders/\ cmake/\ LICENSE} are in src\_VkCompute. Variables: \texttt{VKC\_SRC\_DIR}, \texttt{VKC\_DOC\_DIR}.
+This file lives here because the author\textquotesingle s workflow needs it; src\_VkCompute stays minimal on purpose.
+\end{quote}
+
+Project: \textbf{vk\_compute}, a reusable general-purpose GPU compute library on Vulkan (compute only, no
+graphics), written from scratch in C++ with no external libraries. Author: Nerio. Created 2026-12-16.
+It is meant to be a \textbf{git submodule} of other projects. Its first consumer is \texttt{../musicAudioCreator}
+(a mastering-grade audio synthesizer: a "master of infinite quality"), and it must stay flexible and
+\textbf{completely efficient for every kind of project} (audio, image, video, simulation, ML inference,
+FFT/convolution), not shaped around audio alone.
+
+\subsection{Read first (in this order, before writing any code)}\label{read-first-in-this-order-before-writing-any-code}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \texttt{docs/00\_encargo.tex}: why this exists, and the author\textquotesingle s own words (verbatim).
+\item
+  \texttt{docs/01\_requisitos.tex}: requirements and the efficiency target per kind of use.
+\item
+  \texttt{docs/02\_arquitectura.tex}: THE design (layers, memory, sync, kernels, precision, real time).
+\item
+  \texttt{docs/03\_api.tex}: the public API sketch (the headers in \texttt{include/vkc/} are its skeleton).
+\item
+  \texttt{docs/04\_plan\_de\_trabajo.tex}: milestones V0..V10 with acceptance criteria. Work in that order.
+\item
+  \texttt{docs/05\_pruebas\_y\_medidas.tex}, \texttt{docs/06\_integracion.tex}, \texttt{docs/07\_lo\_que\_falta.tex}.
+\item
+  \texttt{docs/08\_registro.tex}: the log. Append to it after every step.
+\end{enumerate}
+
+\subsection{What already works (v1.0.0; V0-V10 all done)}\label{what-already-works-v100-v0-v10-all-done}
+
+Everything in \texttt{docs/04\_plan\_de\_trabajo.tex} is built and tested on both GPUs of this laptop (Intel UHD, no fp64;
+RTX 3050, fp64): Context/Capabilities/Advisories, Device + own allocator + staging, KernelSet/Kernel (variants, spec
+constants, BDA, on-disk pipeline cache), Graph/CompiledGraph/Stream/Ticket, own 64-bit math (\texttt{shaders/include/vkc}),
+\texttt{vkc\_info}, \texttt{vkc\_bench}, L2 blocks (\texttt{blocks::Scan/Reduce/Histogram/Fft/Convolver}), \texttt{Realtime} ring, storage
+\texttt{Image}, tiled matmul, the complete C ABI (\texttt{vkc.h}, tested from plain C), and \texttt{examples/add\_subdirectory}. Manual:
+\texttt{docs/09\_manual.tex} (Spanish) and the APA manual in English \texttt{docs/manual/} (build: \texttt{cd\ docs/manual\ \&\&\ latexmk}); what is still missing and the known limits (RTX latency tail = GPU shared with the compositor, needs a \textgreater=16 ms ring; global queue priority refused without privileges;
+fp64 verified on one GPU only; FFT 3.7-17x from the memory floor): manual "Limitaciones", \texttt{docs/10\_investigacion.tex} and \texttt{docs/07}. Build and test:
+\texttt{cmake\ -\/-preset\ linux-debug\ \&\&\ ninja\ -C\ build/linux\_debug\ check} (14 tests, including \texttt{import}; the FFT test takes \textasciitilde30 s in Debug).
+
+\subsection{Rules (permanent; they come from the author)}\label{rules-permanent-they-come-from-the-author}
+
+\begin{itemize}
+\item
+  \textbf{License: AGPLv3 (author\textquotesingle s msg 39).} The \texttt{LICENSE} file is the full GNU AGPL v3 text (same as Matrix\_Player\textquotesingle s).
+  Every source file starts with \texttt{SPDX-License-Identifier:\ AGPL-3.0-only} (the literal reading of "AGPLv3"; if the
+  author wants "or later", change that one tag everywhere). New files must carry it. The author wants the library
+  free in the copyleft sense: anyone may use, study, change and share it, and changes must stay free.
+\item
+  \textbf{Reply to the author in Spanish.} Code, comments and identifiers in English. Documentation in \texttt{.tex}
+  (rendering is not needed). Explain before doing anything big.
+\item
+  \textbf{Dates and times: ISO 8601, pure UTC, \texttt{YYYY-MM-DDThh:mm:ssZ}}; never \texttt{+00:00}, never a zone name.
+  \textbf{Never invent a time}: take it from \texttt{date\ -u\ +\%Y-\%m-\%dT\%H:\%M:\%SZ} or a file\textquotesingle s timestamp.
+\item
+  \textbf{No external libraries.} The only outside things allowed are the Vulkan API headers (system package,
+  needed at build time) and the system Vulkan loader (opened with \texttt{dlopen} at run time, no link-time
+  dependency), and \texttt{glslc} as a build-time tool. No VMA, no volk, no SPIRV-Cross, no test framework.
+  Everything else is written here. Do not lean on named third-party techniques as dependencies: derive
+  and write your own.
+\item
+  \textbf{Efficiency is the goal in every use case}, even where the implementation is hard. A feature that is
+  convenient but costs speed in the hot path is wrong; give an escape hatch to the raw layer instead.
+  Measure; do not assume. Every performance claim needs a number from \texttt{vkc\_bench} or a test.
+\item
+  \textbf{Be honest about hardware.} Never degrade quality silently: report capabilities and compromises as
+  \texttt{Advisory} values (code + data + English text); the application decides how to show them.
+\item
+  \textbf{The repository is local only. Never push and never add a remote.} (Still true.) Use \texttt{git\_wrapper\ commit\ "msg"}
+  instead of \texttt{git\ commit}. Update 2026-12-19: the author lifted the old "do not commit / do not touch other
+  repositories" restriction. The repository may now be committed (by the orchestrator or the author) and improved,
+  and its helper \texttt{cmake/vk\_compute\_optional.cmake} and the host-device import API (\texttt{vkc::import\_device}) exist for
+  other projects to use. It stays local: no remote, no push. \texttt{git\_wrapper} has no \texttt{init}; this repo was created
+  with \texttt{git\ init\ -b\ main}.
+\item
+  \textbf{Other repositories.} \texttt{../musicAudioCreator}, \texttt{../Matrix\_Player} and \texttt{../pureFrameworkLibs} are read for
+  reference. Integration changes in them are described in \texttt{docs/06\_integracion.tex}; consumers locate this
+  library with the CMake variable \texttt{VKC\_DIR} (default \texttt{\$\{CMAKE\_SOURCE\_DIR\}/../vk\_compute}) and must still build,
+  with a CPU fallback, when it is absent (see the manual, chapter "Using vk\_compute from another project").
+\item
+  \textbf{Document every step by default} (author\textquotesingle s standing order): after any step, update the docs that
+  changed, append to \texttt{docs/08\_registro.tex} with a real UTC time, and keep \texttt{docs/} consistent with the code.
+\item
+  \textbf{Never ask what is already answered}: check \texttt{docs/} first. Ask only when a decision is the author\textquotesingle s;
+  \texttt{docs/07\_lo\_que\_falta.tex} lists the open ones.
+\item
+  Use CMake with Ninja. After CMake changes run \texttt{clangd-ready\ ensure} (the author\textquotesingle s tool, on the PATH).
+\item
+  Linux only for now; keep platform code isolated (\texttt{src/platform/}) so Windows and Android are possible later.
+\item
+  Think of a non-technical end user: ship what works, with no "run this with sudo" steps.
+\end{itemize}
+
+\subsection{Guiding principle inherited from the first consumer (indisputable)}\label{guiding-principle-inherited-from-the-first-consumer-indisputable}
+
+musicAudioCreator makes a \textbf{master of infinite quality}: results must be exact where the mathematics
+allows it and bounded and measured where it does not; nothing may be limited to a fixed PCM-style
+tradeoff by default. In vk\_compute that means: 64-bit precision paths, own double-precision math,
+exact integer arithmetic where phase or time is involved, a strict (reproducible) precision mode, and
+no hidden normalization, clamping or fast-math unless the caller asks.
+
+\end{document}
