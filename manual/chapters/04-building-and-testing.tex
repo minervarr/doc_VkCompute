@@ -17,10 +17,10 @@ A C++20 compiler, CMake 3.22 or newer, Ninja, the Vulkan header files (on Arch L
 
 \section{Build and Run the Tests}
 
-The project is split in three sibling repositories (\texttt{src\_VkCompute}, \texttt{test\_VkCompute}, \texttt{doc\_VkCompute}). From the folder that contains the three, configure from the test repository; it finds the engine and the documentation as siblings (override with \texttt{-DVKC\_SRC\_DIR=} and \texttt{-DVKC\_DOC\_DIR=}):
+The project is split in three sibling repositories (\texttt{src\_VulkanCompute}, \texttt{test\_VulkanCompute}, \texttt{doc\_VulkanCompute}). From the folder that contains the three, configure from the test repository; it finds the engine and the documentation as siblings (override with \texttt{-DVKC\_SRC\_DIR=} and \texttt{-DVKC\_DOC\_DIR=}):
 
 \begin{verbatim}
-cd test_VkCompute
+cd test_VulkanCompute
 cmake --preset linux-debug
 ninja -C build/linux_debug check
 \end{verbatim}
@@ -48,7 +48,7 @@ The full run of all 16 registered tests (14 test programs and the 2 meta tests) 
 
 \section{Checking the Catalogue and the Proofs}\label{sec:leancheck}
 
-Two scripts are registered as the last two CTest tests, \texttt{vkc\_catalog\_check} and \texttt{vkc\_lean\_proofs}, so that a plain \texttt{ctest} also runs them. \texttt{python3 -I tools/check\_test\_catalog.py} (in \texttt{test\_VkCompute}; it reads this catalogue from \texttt{doc\_VkCompute}) fails when a registered test is missing from Chapter~\ref{ch:catalogue}, or when that chapter names a test of the form \texttt{vkc\_*\_test} that is not registered; it prints \texttt{test catalogue ok: 16 tests}. \texttt{sh tools/lean\_check.sh [project\_dir]} (in \texttt{test\_VkCompute}) builds the Lean project in \texttt{doc\_VkCompute/proofs/} (or the given folder) and fails on a build error, on any \texttt{sorry}, on \texttt{native\_decide} or \texttt{bv\_decide}, on any axiom outside \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, and when no axiom line is printed; it re-elaborates every file, so a cached build cannot hide a problem. It exits with 77 when \texttt{lake} is not installed, and the test then shows as skipped.
+Two scripts are registered as the last two CTest tests, \texttt{vkc\_catalog\_check} and \texttt{vkc\_lean\_proofs}, so that a plain \texttt{ctest} also runs them. \texttt{python3 -I tools/check\_test\_catalog.py} (in \texttt{test\_VulkanCompute}; it reads this catalogue from \texttt{doc\_VulkanCompute}) fails when a registered test is missing from Chapter~\ref{ch:catalogue}, or when that chapter names a test of the form \texttt{vkc\_*\_test} that is not registered; it prints \texttt{test catalogue ok: 16 tests}. \texttt{sh tools/lean\_check.sh [project\_dir]} (in \texttt{test\_VulkanCompute}) builds the Lean project in \texttt{doc\_VulkanCompute/proofs/} (or the given folder) and fails on a build error, on any \texttt{sorry}, on \texttt{native\_decide} or \texttt{bv\_decide}, on any axiom outside \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, and when no axiom line is printed; it re-elaborates every file, so a cached build cannot hide a problem. It exits with 77 when \texttt{lake} is not installed, and the test then shows as skipped.
 
 \section{Building the Manual}
 

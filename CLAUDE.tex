@@ -59,14 +59,14 @@
 
 \begin{quote}
 SPLIT LAYOUT (2026-12-25, pilot). vk\_compute is now three sibling repositories, none inside another:
-\texttt{src\_VkCompute} (engine only: CMake, cmake modules, headers, sources, shaders, LICENSE),
-\texttt{test\_VkCompute} (tests, examples, tools, benchmarks, top-level CMakeLists that builds and registers all tests),
-\texttt{doc\_VkCompute} (this one: .tex docs, manual, Lean proofs, baselines, this CLAUDE.md).
-Build and test: \texttt{cd\ ../test\_VkCompute\ \&\&\ cmake\ -\/-preset\ linux-debug\ \&\&\ ninja\ -C\ build/linux\_debug\ check}.
+\texttt{src\_VulkanCompute} (engine only: CMake, cmake modules, headers, sources, shaders, LICENSE),
+\texttt{test\_VulkanCompute} (tests, examples, tools, benchmarks, top-level CMakeLists that builds and registers all tests),
+\texttt{doc\_VulkanCompute} (this one: .tex docs, manual, Lean proofs, baselines, this CLAUDE.md).
+Build and test: \texttt{cd\ ../test\_VulkanCompute\ \&\&\ cmake\ -\/-preset\ linux-debug\ \&\&\ ninja\ -C\ build/linux\_debug\ check}.
 The paths below that say \texttt{docs/}, \texttt{tests/}, \texttt{tools/}, \texttt{examples/} are the OLD single-repo paths: \texttt{docs/*} is
 now the root of this repo (\texttt{manual/}, \texttt{baseline/}, \texttt{0N\_*.tex}), \texttt{proofs/} is here, \texttt{tests/\ tools/\ examples/} are in
-test\_VkCompute, \texttt{src/\ include/\ shaders/\ cmake/\ LICENSE} are in src\_VkCompute. Variables: \texttt{VKC\_SRC\_DIR}, \texttt{VKC\_DOC\_DIR}.
-This file lives here because the author\textquotesingle s workflow needs it; src\_VkCompute stays minimal on purpose.
+test\_VulkanCompute, \texttt{src/\ include/\ shaders/\ cmake/\ LICENSE} are in src\_VulkanCompute. Variables: \texttt{VKC\_SRC\_DIR}, \texttt{VKC\_DOC\_DIR}.
+This file lives here because the author\textquotesingle s workflow needs it; src\_VulkanCompute stays minimal on purpose.
 \end{quote}
 
 Project: \textbf{vk\_compute}, a reusable general-purpose GPU compute library on Vulkan (compute only, no
