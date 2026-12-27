@@ -1,0 +1,75 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[margin=1.8cm]{geometry}\usepackage{fvextra}
+\title{VulkanCompute: report of the split into src\_, doc\_ and test\_}\date{2026-12-25}
+\begin{document}\maketitle
+Historical record, in Spanish, as written that day: what was compared before and after, what passed, what was
+\textbf{not} tested and what was left to decide. Names and paths are those of that date and may have changed since.
+Lines about credentials and personal data were left out.
+\begin{Verbatim}[breaklines,breakanywhere,fontsize=\footnotesize]
+PRUEBA DE DIVISION vk_compute -> src_VkCompute / doc_VkCompute / test_VkCompute   (2026-12-25)
+Origen (solo lectura): ~/code/minervarr/vk_compute (139 ficheros versionados). Nada tocado ahi.
+Destino: ~/pkg_t30/split/minervarr/{src,doc,test}_VkCompute, cada uno git init -b main + 1 commit "initial import" (git_wrapper, autor nava, sin remoto, sin push). Sin submodulos ni copias entre ellos.
+
+1. ARBOL (nivel superior)
+src_VkCompute  (72 ficheros, 452K)  .gitignore CMakeLists.txt LICENSE cmake/(3) include/vkc(13) shaders/(42: kernels 35 + include 7) src/(11)
+doc_VkCompute  (40 ficheros, 332K)  00..10_*.tex (12) CLAUDE.md baseline/ctest_E5.txt examples/README.tex manual/(12, APA, latexmk) proofs/(11, Lean+lake) shader_notes/shaders_include_README.txt .gitignore
+test_VkCompute (30 ficheros, 220K)  CMakeLists.txt CMakePresets.json .gitignore examples/(4) tests/(16) tools/(7: vkc_info, vkc_bench, vkc_rtprobe, vkc_fftprobe, gen/math64_coeffs.py, check_test_catalog.py, lean_check.sh)
+
+2. QUE VA DONDE Y POR QUE
+- src: solo lo necesario para compilar libvkc (CMake, modulos cmake, cabeceras, fuentes, shaders). CMakeLists reducido a la biblioteca (quitadas opciones VKC_BUILD_TESTS/TOOLS, el return de "no top-level", tools y tests). README: el original NO tenia README.md; el unico README en el motor era shaders/include/vkc/README.txt (descripcion de glsl) y lo movi a doc.
+- LICENSE: EXISTE en el original (GNU AGPLv3, 34020 bytes); copiada tal cual a src. No hay copia en doc ni test (regla "sin copias"); los ficheros llevan su etiqueta SPDX.
+- test: tests/, examples/ (solo los CMake y main.cc), tools/ (los 4 ejecutables, el generador de constantes de math64, el verificador del catalogo y el script de Lean), CMakePresets.json. CMakeLists de nivel superior: construye el motor con add_subdirectory(VKC_SRC_DIR), construye y registra los 16 tests de siempre.
+- VKC_SRC_DIR: cache, por defecto ${CMAKE_CURRENT_SOURCE_DIR}/../src_VkCompute; si falta (no CMakeLists o no include/vkc): FATAL_ERROR con mensaje claro (probado con -DVKC_SRC_DIR=/nonexistent).
+- VKC_DOC_DIR (nueva): por defecto ../doc_VkCompute; los tests meta vkc_catalog_check (lee manual/chapters/05-test-catalogue.tex) y vkc_lean_proofs (proofs/) lo necesitan. Si falta: WARNING al configurar y esos 2 tests FALLAN con mensaje claro (no se saltan en silencio).
+- doc: todos los .tex, manual, pruebas Lean y sus ficheros lake, baseline, CLAUDE.md. Docs "de lado docs" tipo cierre/generar: NO existen en el original (no hay scripts asi); lo unico con aspecto de script docs es manual/latexmkrc, que no contiene rutas del repo (solo la ruta absoluta de la clase apa7x, sin tocar).
+- Ediciones de rutas en doc: manual cap. 04 (comandos de build ahora desde test_VkCompute; scripts en test_), examples/README.tex, CLAUDE.md (cabecera "SPLIT LAYOUT" con la equivalencia de rutas viejas->nuevas; el resto del CLAUDE.md queda con las rutas viejas, historico).
+- Ediciones en test: check_test_catalog.py (ruta por defecto ahora el hermano doc_VkCompute; el CMake le pasa la ruta), lean_check.sh (acepta ruta absoluta; por defecto ../doc_VkCompute/proofs; error claro si no existe), examples/add_subdirectory y optional_consumer (apuntan al hermano src_VkCompute).
+- Dependencias externas first-party (vulkan_font_engine etc.): el motor NO depende de ninguna (solo cabeceras Vulkan del sistema, glslc, loader por dlopen). Nada que localizar como hermano.
+
+3. TABLA ctest (Debug, Ninja, mismo host, mismas 2 GPUs)
+test                    baseline(original)   split
+vkc_smoke_test          Passed               Passed
+vkc_embedded_test       Passed               Passed
+vkc_context_test        Passed               Passed
+vkc_range_allocator_test Passed              Passed
+vkc_memory_test         Passed               Passed
+vkc_kernel_test         Passed               Passed
+vkc_graph_test          Passed               Passed
+vkc_math64_test         Passed               Passed
+vkc_blocks_test         Passed               Passed
+vkc_fft_test            Passed               Passed
+vkc_realtime_test       FAILED (1a pasada y -R solo; "Assertion s.underruns == 0", realtime_test.cc:81)   Passed
+vkc_image_test          Passed               Passed
+vkc_import_test         Passed               Passed
+vkc_c_api_test          Passed               Passed
+vkc_catalog_check       Passed               Passed
+vkc_lean_proofs         Passed               Passed
+Total: baseline 15/16, split 16/16. Mismo conjunto de 16 tests, mismos nombres.
+DIFERENCIA REPORTADA, NO ES DE LA DIVISION: vkc_realtime_test es intermitente (mide latencia/underruns; el propio CLAUDE.md documenta la cola de latencia de la RTX/Intel). Ejecuciones directas del binario: original 6 corridas = 4 pass, 2 FAIL (mas 2 fallos bajo ctest); split 4 corridas directas + 1 ctest = 5 pass, 0 fail. Con tanta varianza no se puede atribuir ni a la division ni a la carga de mi build/LaTeX concurrente; el reference E5 del propio repo lo dio Passed. Recomiendo repetir ambos N veces si se quiere cerrar.
+Extras comprobados: src_VkCompute compila solo (cmake -S src_VkCompute); example add_subdirectory construye y corre en la RTX ("scan ... OK"); optional_consumer: con motor "GPU path compiled in", con VKC_DIR inexistente "CPU only" y compila.
+Nota: el baseline lo hice en copia scratch (~/pkg_t30/split/_scratch/orig) con cmake --preset linux-debug; split en _scratch/build_split. Logs: ctest.log y ctest_split.log ahi.
+
+4. LaTeX (copia privada, latexmk en doc manual): original rc=0, split rc=0, ambos main.pdf, 26 lineas "Warning" identicas (25 hyperref "Suppressing empty link", preexistentes). Los .tex sueltos de raiz no se compilaban antes (no tienen latexmk) y no los toque mas alla de lo dicho; examples/README.tex compila con pdflatex.
+
+5. FICHEROS DIFICILES / DECISIONES A CONFIRMAR POR EL AUTOR
+ a) tools/vkc_info, vkc_bench, vkc_rtprobe, vkc_fftprobe: puestos en test_ (diagnostico/benchmarks). Alternativa: vkc_info en src como herramienta de usuario. Ahora src no tiene ejecutables.
+ b) Registro de tests (add_test) y check/targets: en test_. check_test_catalog.py y lean_check.sh: en test_ (son tests), pero leen doc_ por VKC_DOC_DIR.
+ c) Meta tests dependen de doc_: si falta doc_ fallan (no se saltan). Confirmar si prefiere SKIP.
+ d) CLAUDE.md: en doc_ (flujo del autor lo exige); src sin CLAUDE.md. Su cuerpo sigue con rutas antiguas bajo la cabecera de equivalencias; conviene reescribirlo.
+ e) shaders/include/vkc/README.txt: movido a doc_/shader_notes (src no lleva README).
+ f) LICENSE solo en src (sin copia en test/doc). Confirmar si test_/doc_ deben llevar su propia LICENSE.
+ g) CMakePresets.json en test_ (binaryDir test_VkCompute/build/...). src sin presets.
+ h) cmake/vk_compute_optional.cmake: va en src (es del motor). Sigue con default VKC_DIR "${CMAKE_SOURCE_DIR}/../vk_compute" (nombre antiguo) y hace set(VKC_BUILD_TESTS/TOOLS OFF) que ya no existen (inofensivo). Consumidores deben pasar VKC_DIR=.../src_VkCompute. No lo toque para no ampliar alcance; hay que actualizarlo.
+ i) Ejemplos no estan registrados en ctest (tampoco en el original, para mantener identico el conjunto); se construyen a mano.
+ j) .gitignore propio en cada repo (el original tenia uno unico); proofs/.gitignore (.lake/) conservado. Ejecutar lean_check crea doc_VkCompute/proofs/.lake (ignorado por git; lo borre antes del commit).
+ k) VKC_SOURCE_DIR (define de los tests, no usada en el codigo) ahora apunta a VKC_SRC_DIR.
+ l) Nada sin clasificar. Todo fichero versionado original quedo en exactamente un repo (+3 .gitignore y 1 CMake nuevos).
+
+6. QUE HABRIA QUE CAMBIAR EN EL ORIGINAL TRAS LA DIVISION
+ - Retirar tests/, tools/, examples/, docs/, proofs/, CMakePresets.json, CLAUDE.md del repo vk_compute y reducir su CMakeLists a la biblioteca (o sustituir el repo por src_VkCompute) ; renombrar a src_VkCompute si se adopta.
+ - Los consumidores (musicAudioCreator, Matrix_Player, pureFrameworkLibs) y su VKC_DIR por defecto "../vk_compute" y los submodulos -> ruta nueva; actualizar cmake/vk_compute_optional.cmake y docs/06_integracion.
+ - Reescribir CLAUDE.md y manual (rutas, "git submodule" = solo src_VkCompute).
+ - Quitar comentarios que referencian docs/baseline y tools/ en el CMake viejo.
+
+\end{Verbatim}
+\end{document}
